@@ -209,6 +209,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sukses = 'Nilai siswa diperbarui.';
         $tab = 'hasil';
     }
+    elseif ($action === 'hapus_hasil' && $userId && $userRole !== 'pengawas') {
+        $hid = (int)($_POST['hasil_id'] ?? 0);
+        $pdo->prepare('DELETE FROM hasil_ujian WHERE id = ?')->execute([$hid]);
+        $sukses = 'Data hasil ujian dihapus (siswa kini diizinkan mengulang jika diperlukan).';
+        $tab = 'hasil';
+    }
 
     // 7. Siswa Submit Ujian ke SQL & Disk
     elseif ($action === 'submit_ujian') {
@@ -224,8 +230,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$paketId]);
         $paketRow = $stmt->fetch();
 
+        $cekDuplikat = $pdo->prepare('SELECT id FROM hasil_ujian WHERE paket_id = ? AND LOWER(nama_siswa) = LOWER(?) AND kelas = ? AND no_absen = ? LIMIT 1');
+        $cekDuplikat->execute([$paketId, $namaSiswa, $kelas, $noAbsen]);
+
         if ($paketRow && $kelas !== $paketRow['kelas']) {
             $error = "Kelas siswa (Kelas {$kelas}) tidak sesuai dengan kelas paket ujian ini (Kelas {$paketRow['kelas']}).";
+        } elseif ($cekDuplikat->fetch()) {
+            $error = "Kamu sudah pernah mengerjakan ujian ini! Siswa hanya boleh mengerjakan 1 kali.";
         } elseif ($paketRow) {
             $full = realpath(__DIR__ . '/' . $paketRow['file_path']);
             $base = realpath(__DIR__ . '/storage/ewb');
@@ -326,6 +337,15 @@ if (!empty($_GET['kerjakan'])) {
     $st->execute([$pid]);
     $row = $st->fetch();
     if ($row) {
+        $cekNama  = trim($_GET['nama_siswa'] ?? '');
+        $cekAbsen = trim($_GET['no_absen'] ?? '');
+        $cekKelas = $row['kelas'];
+        $sudahSt  = $pdo->prepare('SELECT id FROM hasil_ujian WHERE paket_id = ? AND LOWER(nama_siswa) = LOWER(?) AND kelas = ? AND no_absen = ? LIMIT 1');
+        $sudahSt->execute([$pid, $cekNama, $cekKelas, $cekAbsen]);
+        if ($cekNama !== '' && $sudahSt->fetch()) {
+            $error = 'Kamu sudah pernah mengerjakan ujian ini dan tidak dapat mengulanginya.';
+            $tab = 'siswa';
+        } else {
         $full = realpath(__DIR__ . '/' . $row['file_path']);
         $base = realpath(__DIR__ . '/storage/ewb');
         if ($full && $base && str_starts_with($full, $base) && is_file($full)) {
@@ -334,6 +354,7 @@ if (!empty($_GET['kerjakan'])) {
             $paketAktif = json_decode(base64_decode($parts[1] ?? ''), true);
             $paketAktif['db_id'] = $row['id'];
             $tab = 'siswa';
+        }
         }
     }
 }
@@ -433,16 +454,33 @@ if (!empty($_GET['kerjakan'])) {
                         </div>
                     <?php elseif (empty($paketSesuaiKelas)): ?>
                         <p class="text-sm text-slate-500">Belum ada paket ujian untuk <strong>Kelas <?= e($filterKelas) ?> SD</strong>.</p>
-                    <?php else: ?>
+                    <?php else:
+                        $sudahMap = [];
+                        $stDone = $pdo->prepare('SELECT paket_id, nilai_akhir FROM hasil_ujian WHERE LOWER(nama_siswa) = LOWER(?) AND kelas = ? AND no_absen = ?');
+                        $stDone->execute([$namaIdentitas, $filterKelas, $absenIdentitas]);
+                        foreach ($stDone->fetchAll() as $d) {
+                            $sudahMap[(int)$d['paket_id']] = $d['nilai_akhir'];
+                        }
+                    ?>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <?php foreach ($paketSesuaiKelas as $p): ?>
-                                <a href="?tab=siswa&kerjakan=<?= (int)$p['id'] ?>&kelas_siswa=<?= e($filterKelas) ?>&nama_siswa=<?= urlencode($namaIdentitas) ?>&no_absen=<?= urlencode($absenIdentitas) ?>" class="p-4 rounded-xl border border-slate-200 hover:border-blue-500 bg-slate-50 flex justify-between items-center">
-                                    <div>
-                                        <span class="text-xs font-bold text-blue-600"><?= e($p['label_jam'] ?: 'Terjadwal') ?> • Kelas <?= e($p['kelas']) ?> • <?= e($p['mapel']) ?> • <?= (int)$p['durasi_menit'] ?> Menit</span>
-                                        <div class="font-bold text-slate-900"><?= e($p['judul']) ?></div>
+                            <?php foreach ($paketSesuaiKelas as $p): $sudah = array_key_exists((int)$p['id'], $sudahMap); ?>
+                                <?php if ($sudah): ?>
+                                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-100 flex justify-between items-center opacity-75">
+                                        <div>
+                                            <span class="text-xs font-bold text-slate-500"><?= e($p['label_jam'] ?: 'Terjadwal') ?> • Kelas <?= e($p['kelas']) ?> • <?= e($p['mapel']) ?></span>
+                                            <div class="font-bold text-slate-700"><?= e($p['judul']) ?></div>
+                                        </div>
+                                        <span class="px-3 py-1 rounded-lg bg-slate-300 text-slate-700 text-xs font-bold">Sudah Dikerjakan (Nilai: <?= e((string)$sudahMap[(int)$p['id']]) ?>)</span>
                                     </div>
-                                    <span class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Mulai Ujian</span>
-                                </a>
+                                <?php else: ?>
+                                    <a href="?tab=siswa&kerjakan=<?= (int)$p['id'] ?>&kelas_siswa=<?= e($filterKelas) ?>&nama_siswa=<?= urlencode($namaIdentitas) ?>&no_absen=<?= urlencode($absenIdentitas) ?>" class="p-4 rounded-xl border border-slate-200 hover:border-blue-500 bg-slate-50 flex justify-between items-center">
+                                        <div>
+                                            <span class="text-xs font-bold text-blue-600"><?= e($p['label_jam'] ?: 'Terjadwal') ?> • Kelas <?= e($p['kelas']) ?> • <?= e($p['mapel']) ?> • <?= (int)$p['durasi_menit'] ?> Menit</span>
+                                            <div class="font-bold text-slate-900"><?= e($p['judul']) ?></div>
+                                        </div>
+                                        <span class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Mulai Ujian</span>
+                                    </a>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
@@ -760,6 +798,14 @@ if (!empty($_GET['kerjakan'])) {
                                 <input type="number" step="0.5" min="0" max="100" name="nilai_akhir" value="<?= e((string)$r['nilai_akhir']) ?>" class="w-24 px-2 py-1 border rounded-lg text-xs">
                                 <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Simpan Nilai</button>
                             </form>
+                            <?php if ($userRole !== 'pengawas'): ?>
+                                <form method="POST" class="inline-block" onsubmit="return confirm('Hapus hasil ini? Siswa akan bisa mengerjakan ujian ini lagi.')">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                    <input type="hidden" name="action" value="hapus_hasil">
+                                    <input type="hidden" name="hasil_id" value="<?= (int)$r['id'] ?>">
+                                    <button type="submit" class="px-3 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Hapus / Izinkan Ulang</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>
