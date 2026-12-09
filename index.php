@@ -372,10 +372,34 @@ if (!empty($_GET['kerjakan'])) {
     </script>
     <style>
         @media (prefers-color-scheme: dark) {
-            body { background-color: #0f172a; color: #f1f5f9; }
-            .ewb-card { background-color: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }
-            .ewb-subcard { background-color: #0f172a !important; border-color: #334155 !important; }
-            input, select, textarea { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+            body { background-color: #0f172a !important; color: #f1f5f9 !important; }
+            .bg-white, .bg-white\/95, .bg-white\/80 { background-color: #1e293b !important; }
+            .bg-slate-50 { background-color: #0f172a !important; }
+            .bg-slate-100 { background-color: #334155 !important; }
+            .bg-slate-200 { background-color: #475569 !important; }
+            .border, .border-slate-200, .border-b, .border-t, .border-blue-200 { border-color: #334155 !important; }
+            .text-slate-900, .text-slate-800, .text-slate-700 { color: #f1f5f9 !important; }
+            .text-slate-600 { color: #cbd5e1 !important; }
+            .text-slate-500, .text-slate-400 { color: #94a3b8 !important; }
+            .text-blue-700 { color: #60a5fa !important; }
+            .text-sky-700 { color: #38bdf8 !important; }
+            .text-indigo-800 { color: #a5b4fc !important; }
+            .text-rose-700 { color: #fda4af !important; }
+            .text-amber-900 { color: #fcd34d !important; }
+            .bg-blue-50 { background-color: #1e3a8a !important; color: #dbeafe !important; }
+            .bg-indigo-50 { background-color: #312e81 !important; color: #e0e7ff !important; }
+            .bg-emerald-50 { background-color: #064e3b !important; color: #d1fae5 !important; }
+            .bg-rose-50 { background-color: #4c0519 !important; color: #ffe4e6 !important; }
+            .bg-amber-100 { background-color: #78350f !important; }
+            .bg-blue-100 { background-color: #1e3a8a !important; }
+            .bg-indigo-100 { background-color: #312e81 !important; }
+            .bg-rose-100 { background-color: #881337 !important; }
+            input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+                background-color: #0f172a !important;
+                color: #f1f5f9 !important;
+                border-color: #475569 !important;
+            }
+            input::placeholder, textarea::placeholder { color: #94a3b8 !important; }
         }
     </style>
 </head>
@@ -750,6 +774,54 @@ if (!empty($_GET['kerjakan'])) {
                 </script>
             <?php endif; ?>
 
+        <!-- ==================== KONVERTER PDF <-> EWB ==================== -->
+        <?php elseif ($tab === 'konverter'): ?>
+            <div class="ewb-card bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 space-y-6">
+                <div class="border-b border-slate-200 dark:border-slate-700 pb-4">
+                    <h1 class="text-2xl font-extrabold">Konverter PDF ↔ .EWB</h1>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Ubah file <strong>.PDF</strong> menjadi paket soal <strong>.EWB</strong> atau ubah file <strong>.EWB</strong> menjadi dokumen <strong>.PDF</strong> langsung di browser.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- PDF -> EWB -->
+                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
+                        <div>
+                            <h2 class="text-lg font-bold">1. PDF → .EWB</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ekstrak soal dari PDF (mendukung header Judul/Mapel/Kelas/Durasi, soal bernomor, opsi A–D, &amp; Kunci) menjadi file <code>.ewb</code> siap impor.</p>
+                        </div>
+                        <input id="conv-pdf-input" type="file" accept=".pdf,application/pdf" class="block w-full text-xs border rounded-xl p-2">
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <input id="conv-judul" type="text" placeholder="Judul (opsional)" class="px-3 py-2 border rounded-xl">
+                            <input id="conv-mapel" type="text" placeholder="Mapel (default: Umum)" class="px-3 py-2 border rounded-xl">
+                            <select id="conv-kelas" class="px-3 py-2 border rounded-xl">
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5" selected>Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                            <input id="conv-durasi" type="number" value="60" min="5" max="300" placeholder="Durasi (menit)" class="px-3 py-2 border rounded-xl">
+                        </div>
+                        <button type="button" onclick="konversiPdfKeEwb()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">Konversi PDF → .EWB</button>
+                    </div>
+
+                    <!-- EWB -> PDF -->
+                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
+                        <div>
+                            <h2 class="text-lg font-bold">2. .EWB → PDF</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Dekode file paket soal <code>.ewb</code> (kunci <code>EWB_SD_2026_SECURE</code>) menjadi dokumen PDF lengkap dengan opsi, kunci jawaban, dan gambar.</p>
+                        </div>
+                        <input id="conv-ewb-input" type="file" accept=".ewb,.txt" class="block w-full text-xs border rounded-xl p-2">
+                        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                            <input id="conv-sertakan-kunci" type="checkbox" checked>
+                            Sertakan kunci jawaban di PDF
+                        </label>
+                        <button type="button" onclick="konversiEwbKePdf()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Konversi .EWB → PDF</button>
+                    </div>
+                </div>
+
+                <div id="conv-status" class="hidden p-3.5 rounded-xl text-xs font-semibold border"></div>
+            </div>
+
         <!-- ==================== GURU / ADMIN / PENGAWAS ==================== -->
         <?php elseif (!$userId): ?>
             <div class="max-w-md mx-auto bg-white rounded-2xl p-6 border border-slate-200 space-y-4">
@@ -1066,54 +1138,6 @@ if (!empty($_GET['kerjakan'])) {
                     };
                 </script>
             <?php endif; ?>
-        <?php endif; ?>
-        <!-- ==================== KONVERTER PDF <-> EWB ==================== -->
-        <?php if ($tab === 'konverter'): ?>
-            <div class="ewb-card bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 space-y-6">
-                <div class="border-b border-slate-200 dark:border-slate-700 pb-4">
-                    <h1 class="text-2xl font-extrabold">Konverter PDF ↔ .EWB</h1>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Ubah file <strong>.PDF</strong> menjadi paket soal <strong>.EWB</strong> atau ubah file <strong>.EWB</strong> menjadi dokumen <strong>.PDF</strong> langsung di browser.</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- PDF -> EWB -->
-                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
-                        <div>
-                            <h2 class="text-lg font-bold">1. PDF → .EWB</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ekstrak soal dari PDF (mendukung header Judul/Mapel/Kelas/Durasi, soal bernomor, opsi A–D, &amp; Kunci) menjadi file <code>.ewb</code> siap impor.</p>
-                        </div>
-                        <input id="conv-pdf-input" type="file" accept=".pdf,application/pdf" class="block w-full text-xs border rounded-xl p-2">
-                        <div class="grid grid-cols-2 gap-2 text-xs">
-                            <input id="conv-judul" type="text" placeholder="Judul (opsional)" class="px-3 py-2 border rounded-xl">
-                            <input id="conv-mapel" type="text" placeholder="Mapel (default: Umum)" class="px-3 py-2 border rounded-xl">
-                            <select id="conv-kelas" class="px-3 py-2 border rounded-xl">
-                                <option value="3">Kelas 3</option>
-                                <option value="4">Kelas 4</option>
-                                <option value="5" selected>Kelas 5</option>
-                                <option value="6">Kelas 6</option>
-                            </select>
-                            <input id="conv-durasi" type="number" value="60" min="5" max="300" placeholder="Durasi (menit)" class="px-3 py-2 border rounded-xl">
-                        </div>
-                        <button type="button" onclick="konversiPdfKeEwb()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">Konversi PDF → .EWB</button>
-                    </div>
-
-                    <!-- EWB -> PDF -->
-                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
-                        <div>
-                            <h2 class="text-lg font-bold">2. .EWB → PDF</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Dekode file paket soal <code>.ewb</code> (kunci <code>EWB_SD_2026_SECURE</code>) menjadi dokumen PDF lengkap dengan opsi, kunci jawaban, dan gambar.</p>
-                        </div>
-                        <input id="conv-ewb-input" type="file" accept=".ewb,.txt" class="block w-full text-xs border rounded-xl p-2">
-                        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                            <input id="conv-sertakan-kunci" type="checkbox" checked>
-                            Sertakan kunci jawaban di PDF
-                        </label>
-                        <button type="button" onclick="konversiEwbKePdf()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Konversi .EWB → PDF</button>
-                    </div>
-                </div>
-
-                <div id="conv-status" class="hidden p-3.5 rounded-xl text-xs font-semibold border"></div>
-            </div>
         <?php endif; ?>
     </main>
 
