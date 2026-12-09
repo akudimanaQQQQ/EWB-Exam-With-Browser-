@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/config/db.php';
-date_default_timezone_set('Asia/Jakarta');
+$ewbTzCookie = $_COOKIE['ewb_tz'] ?? '';
+$ewbActiveTz = ($ewbTzCookie && in_array($ewbTzCookie, timezone_identifiers_list(), true)) ? $ewbTzCookie : 'Asia/Jakarta';
+date_default_timezone_set($ewbActiveTz);
 
 const EWB_SECRET_KEY = 'EWB_SD_2026_SECURE';
 
@@ -445,11 +447,11 @@ if (!empty($_GET['kerjakan'])) {
             <div class="bg-white rounded-2xl p-6 border border-slate-200 space-y-4">
                 <div class="flex justify-between items-center">
                     <h2 class="text-lg font-bold">Jadwal Jam Ujian Sekolah</h2>
-                    <span class="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">Jam Server: <?= date('H:i') ?></span>
+                    <span id="ewb-jam-lokal" class="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">Jam: <?= date('H:i') ?> (<?= e($ewbActiveTz) ?>)</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     <?php $nowTime = date('H:i:s'); foreach ($jadwalList as $j): $aktif = ($nowTime >= $j['jam_mulai'] && $nowTime < $j['jam_selesai']); ?>
-                        <div class="p-3.5 rounded-xl border text-xs <?= $aktif ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50' ?>">
+                        <div class="ewb-jadwal-card p-3.5 rounded-xl border text-xs <?= $aktif ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50' ?>" data-mulai="<?= e($j['jam_mulai']) ?>" data-selesai="<?= e($j['jam_selesai']) ?>">
                             <div class="font-bold <?= $aktif ? 'text-blue-700' : 'text-slate-600' ?>"><?= e($j['label_jam']) ?> <?= $aktif ? '• AKTIF' : '' ?></div>
                             <div class="font-extrabold text-sm text-slate-900 mt-0.5"><?= e(substr($j['jam_mulai'], 0, 5)) ?> – <?= e(substr($j['jam_selesai'], 0, 5)) ?></div>
                             <div class="text-slate-500"><?= $j['is_istirahat'] ? 'Istirahat / Pulang' : 'Sesi Ujian' ?></div>
@@ -1452,6 +1454,40 @@ if (!empty($_GET['kerjakan'])) {
                 alert(err.message || 'Gagal mengekspor ke PDF.');
             }
         }
+    </script>
+    <script>
+        (function initAutoTimezone() {
+            try {
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (tz) {
+                    const match = document.cookie.match(/(?:^|;\s*)ewb_tz=([^;]+)/);
+                    const current = match ? decodeURIComponent(match[1]) : '';
+                    if (current !== tz) {
+                        document.cookie = 'ewb_tz=' + encodeURIComponent(tz) + '; path=/; max-age=2592000; SameSite=Lax';
+                    }
+                }
+                function updateLocalClock() {
+                    const now = new Date();
+                    const hhmm = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+                    const hhmmss = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+                    const tzShort = new Intl.DateTimeFormat('id-ID', { timeZoneName: 'short' })
+                        .formatToParts(now).find(p => p.type === 'timeZoneName')?.value || tz || '';
+                    const badge = document.getElementById('ewb-jam-lokal');
+                    if (badge) badge.textContent = `Jam: ${hhmm} (${tzShort})`;
+                    document.querySelectorAll('.ewb-jadwal-card').forEach(card => {
+                        const m = card.dataset.mulai || '';
+                        const sel = card.dataset.selesai || '';
+                        const active = m && sel && hhmmss >= m && hhmmss < sel;
+                        card.classList.toggle('border-blue-600', active);
+                        card.classList.toggle('bg-blue-50', active);
+                        card.classList.toggle('border-slate-200', !active);
+                        card.classList.toggle('bg-slate-50', !active);
+                    });
+                }
+                updateLocalClock();
+                setInterval(updateLocalClock, 15000);
+            } catch (e) {}
+        })();
     </script>
 </body>
 </html>
