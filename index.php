@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/db.php';
+date_default_timezone_set('Asia/Jakarta');
 
 const EWB_SECRET_KEY = 'EWB_SD_2026_SECURE';
 
