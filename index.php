@@ -367,11 +367,22 @@ if (!empty($_GET['kerjakan'])) {
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14L10 25l22 11 22-11-22-11zm-13 17v11c0 4 6 8 13 8s13-4 13-8V31l-13 6.5L19 31z' fill='%23fff'/%3E%3C/svg%3E">
     <title>EWB — Exam With Browser (SD Kelas 3–6)</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+        tailwind.config = { darkMode: 'media' };
+    </script>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            body { background-color: #0f172a; color: #f1f5f9; }
+            .ewb-card { background-color: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+            .ewb-subcard { background-color: #0f172a !important; border-color: #334155 !important; }
+            input, select, textarea { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+        }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors">
 
     <!-- Header -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
         <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
             <a href="?tab=beranda" class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow">
@@ -382,10 +393,11 @@ if (!empty($_GET['kerjakan'])) {
                     <span class="text-[11px] text-slate-500">Exam With Browser • SD Kelas 3–6</span>
                 </div>
             </a>
-            <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs sm:text-sm font-semibold">
-                <a href="?tab=beranda" class="px-3 py-2 rounded-lg <?= $tab === 'beranda' ? 'bg-blue-600 text-white' : 'text-slate-600' ?>">Beranda</a>
-                <a href="?tab=siswa" class="px-3 py-2 rounded-lg <?= $tab === 'siswa' ? 'bg-blue-600 text-white' : 'text-slate-600' ?>">Siswa</a>
-                <a href="?tab=guru" class="px-3 py-2 rounded-lg <?= in_array($tab, ['guru', 'hasil', 'akun', 'jadwal'], true) ? 'bg-blue-600 text-white' : 'text-slate-600' ?>">Guru / Admin</a>
+            <nav class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs sm:text-sm font-semibold">
+                <a href="?tab=beranda" class="px-3 py-2 rounded-lg <?= $tab === 'beranda' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300' ?>">Beranda</a>
+                <a href="?tab=siswa" class="px-3 py-2 rounded-lg <?= $tab === 'siswa' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300' ?>">Siswa</a>
+                <a href="?tab=konverter" class="px-3 py-2 rounded-lg <?= $tab === 'konverter' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300' ?>">PDF ↔ EWB</a>
+                <a href="?tab=guru" class="px-3 py-2 rounded-lg <?= in_array($tab, ['guru', 'hasil', 'akun', 'jadwal'], true) ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300' ?>">Guru / Admin</a>
             </nav>
         </div>
     </header>
@@ -908,6 +920,7 @@ if (!empty($_GET['kerjakan'])) {
                             <div class="flex items-center gap-2">
                                 <a href="?tab=guru&edit_paket=<?= (int)$p['id'] ?>" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">Edit</a>
                                 <a href="?download_paket=<?= (int)$p['id'] ?>" class="px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">Unduh .EWB</a>
+                                <button type="button" onclick="unduhPaketSebagaiPdf('?download_paket=<?= (int)$p['id'] ?>', <?= json_encode($p['judul']) ?>)" class="px-3 py-1.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold">Unduh PDF</button>
                                 <form method="POST" onsubmit="return confirm('Yakin hapus paket ujian ini beserta file .ewb-nya?')">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="hapus_paket">
@@ -1054,6 +1067,366 @@ if (!empty($_GET['kerjakan'])) {
                 </script>
             <?php endif; ?>
         <?php endif; ?>
+        <!-- ==================== KONVERTER PDF <-> EWB ==================== -->
+        <?php if ($tab === 'konverter'): ?>
+            <div class="ewb-card bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 space-y-6">
+                <div class="border-b border-slate-200 dark:border-slate-700 pb-4">
+                    <h1 class="text-2xl font-extrabold">Konverter PDF ↔ .EWB</h1>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Ubah file <strong>.PDF</strong> menjadi paket soal <strong>.EWB</strong> atau ubah file <strong>.EWB</strong> menjadi dokumen <strong>.PDF</strong> langsung di browser.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- PDF -> EWB -->
+                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
+                        <div>
+                            <h2 class="text-lg font-bold">1. PDF → .EWB</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ekstrak soal dari PDF (mendukung header Judul/Mapel/Kelas/Durasi, soal bernomor, opsi A–D, &amp; Kunci) menjadi file <code>.ewb</code> siap impor.</p>
+                        </div>
+                        <input id="conv-pdf-input" type="file" accept=".pdf,application/pdf" class="block w-full text-xs border rounded-xl p-2">
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <input id="conv-judul" type="text" placeholder="Judul (opsional)" class="px-3 py-2 border rounded-xl">
+                            <input id="conv-mapel" type="text" placeholder="Mapel (default: Umum)" class="px-3 py-2 border rounded-xl">
+                            <select id="conv-kelas" class="px-3 py-2 border rounded-xl">
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5" selected>Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                            <input id="conv-durasi" type="number" value="60" min="5" max="300" placeholder="Durasi (menit)" class="px-3 py-2 border rounded-xl">
+                        </div>
+                        <button type="button" onclick="konversiPdfKeEwb()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">Konversi PDF → .EWB</button>
+                    </div>
+
+                    <!-- EWB -> PDF -->
+                    <div class="ewb-subcard p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-4">
+                        <div>
+                            <h2 class="text-lg font-bold">2. .EWB → PDF</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Dekode file paket soal <code>.ewb</code> (kunci <code>EWB_SD_2026_SECURE</code>) menjadi dokumen PDF lengkap dengan opsi, kunci jawaban, dan gambar.</p>
+                        </div>
+                        <input id="conv-ewb-input" type="file" accept=".ewb,.txt" class="block w-full text-xs border rounded-xl p-2">
+                        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                            <input id="conv-sertakan-kunci" type="checkbox" checked>
+                            Sertakan kunci jawaban di PDF
+                        </label>
+                        <button type="button" onclick="konversiEwbKePdf()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Konversi .EWB → PDF</button>
+                    </div>
+                </div>
+
+                <div id="conv-status" class="hidden p-3.5 rounded-xl text-xs font-semibold border"></div>
+            </div>
+        <?php endif; ?>
     </main>
+
+    <!-- Footer dengan Tombol Github Source (mengikuti tema perangkat) -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur mt-8">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <span>&copy; <?= date('Y') ?> EWB — Exam With Browser (SD Kelas 3–6)</span>
+            <a href="https://github.com/akudimanaQQQQ/EWB-Exam-With-Browser-"
+               target="_blank"
+               rel="noopener noreferrer"
+               aria-label="Github Source"
+               title="Github Source — akudimanaQQQQ/EWB-Exam-With-Browser-"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                <span>Source</span>
+            </a>
+        </div>
+    </footer>
+
+    <!-- Library Konverter PDF <-> EWB (Client-Side) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+    <script>
+        const EWB_KEY = 'EWB_SD_2026_SECURE';
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        function setConvStatus(msg, isError = false) {
+            const el = document.getElementById('conv-status');
+            if (!el) return;
+            el.className = 'p-3.5 rounded-xl text-xs font-semibold border ' + (isError
+                ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function utf8ToB64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+        }
+
+        function b64ToUtf8(b64) {
+            const bin = atob(b64.trim());
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
+
+        function decodeEwbString(raw) {
+            const outer = b64ToUtf8(raw);
+            const sep = outer.indexOf('::');
+            if (sep === -1 || outer.slice(0, sep) !== EWB_KEY) {
+                throw new Error('File .ewb tidak valid atau kunci tidak cocok.');
+            }
+            return JSON.parse(b64ToUtf8(outer.slice(sep + 2)));
+        }
+
+        function encodeEwbObject(paket) {
+            return utf8ToB64(EWB_KEY + '::' + utf8ToB64(JSON.stringify(paket)));
+        }
+
+        function downloadBlobFile(content, filename, mime) {
+            const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function parseTeksPdfKePaket(rawText, fileName, overrides = {}) {
+            const lines = rawText.replace(/\r\n|\r/g, '\n').split('\n');
+            let judul = overrides.judul || fileName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim() || 'Ujian Sekolah';
+            let mapel = overrides.mapel || 'Umum';
+            let kelas = overrides.kelas || '5';
+            let durasi = overrides.durasi || 60;
+
+            const bodyLines = [];
+            for (const line of lines) {
+                const t = line.trim();
+                if (/^Judul\s*:/i.test(t) && !overrides.judul) {
+                    judul = t.replace(/^Judul\s*:/i, '').trim() || judul;
+                } else if (/^(?:Mapel|Mata Pelajaran)\s*:/i.test(t) && !overrides.mapel) {
+                    mapel = t.replace(/^(?:Mapel|Mata Pelajaran)\s*:/i, '').trim() || mapel;
+                } else if (/^Kelas\s*:/i.test(t) && !overrides.kelas) {
+                    const m = t.match(/\b([3-6])\b/);
+                    if (m) kelas = m[1];
+                } else if (/^Durasi\s*:/i.test(t) && !overrides.durasi) {
+                    const m = t.match(/(\d+)/);
+                    if (m) durasi = Math.max(5, Math.min(300, parseInt(m[1], 10)));
+                } else {
+                    bodyLines.push(line);
+                }
+            }
+
+            const bodyText = bodyLines.join('\n').trim();
+            const blocks = bodyText.split(/(?:^|\n)(?=\d{1,3}[.)]\s+)/).map(b => b.trim()).filter(Boolean);
+            const soal = [];
+
+            if (blocks.length > 0 && /^\d{1,3}[.)]\s+/.test(blocks[0])) {
+                for (const block of blocks) {
+                    if (!/^\d{1,3}[.)]\s+/.test(block)) continue;
+                    const bl = block.split('\n').map(x => x.trim());
+                    let first = bl[0].replace(/^\d{1,3}[.)]\s+/, '').trim();
+                    let tipe = null;
+                    let mediaMode = 'video_audio';
+                    const tagM = first.match(/^\[([^\]]+)\]\s*(.*)$/);
+                    if (tagM) {
+                        const tag = tagM[1].toLowerCase();
+                        first = tagM[2].trim();
+                        if (tag.includes('kompleks')) tipe = 'pg_kompleks';
+                        else if (tag.includes('esai')) tipe = 'esai';
+                        else if (tag.includes('praktik') || tag.includes('kamera') || tag.includes('audio')) {
+                            tipe = 'praktik_media';
+                            mediaMode = tag.includes('audio_only') ? 'audio_only' : 'video_audio';
+                        } else if (tag.includes('pg')) tipe = 'pg_tunggal';
+                    }
+
+                    const opsi = {};
+                    const qParts = first ? [first] : [];
+                    let kunciTunggal = null;
+                    let kunciGanda = null;
+
+                    for (let i = 1; i < bl.length; i++) {
+                        const l = bl[i];
+                        if (!l) continue;
+                        const optM = l.match(/^([A-D])[.)]\s*(.+)$/i);
+                        const keyM = l.match(/^(?:Kunci(?:\s+Jawaban)?|Jawaban)\s*:\s*(.+)$/i);
+                        if (optM) {
+                            opsi[optM[1].toUpperCase()] = optM[2].trim();
+                        } else if (keyM) {
+                            const letters = keyM[1].toUpperCase().split(/[^A-D]+/).filter(c => ['A','B','C','D'].includes(c));
+                            if (letters.length > 1) kunciGanda = [...new Set(letters)];
+                            else if (letters.length === 1) kunciTunggal = letters[0];
+                        } else if (/^\[Ruang Jawaban Esai\]$/i.test(l)) {
+                            tipe = 'esai';
+                        } else if (/^\[Soal Praktik/i.test(l)) {
+                            tipe = 'praktik_media';
+                        } else if (Object.keys(opsi).length === 0) {
+                            qParts.push(l);
+                        }
+                    }
+
+                    const pertanyaan = qParts.join(' ').trim();
+                    if (!pertanyaan) continue;
+                    const finalTipe = tipe || (Object.keys(opsi).length >= 2 ? (kunciGanda ? 'pg_kompleks' : 'pg_tunggal') : 'esai');
+                    const item = { nomor: soal.length + 1, tipe: finalTipe, pertanyaan, gambar: null };
+                    if (finalTipe === 'pg_tunggal') {
+                        item.opsi = { A: opsi.A || '', B: opsi.B || '', C: opsi.C || '', D: opsi.D || '' };
+                        item.kunci = kunciTunggal || 'A';
+                    } else if (finalTipe === 'pg_kompleks') {
+                        item.opsi = { A: opsi.A || '', B: opsi.B || '', C: opsi.C || '', D: opsi.D || '' };
+                        item.kunci_ganda = kunciGanda || (kunciTunggal ? [kunciTunggal] : ['A']);
+                    } else if (finalTipe === 'praktik_media') {
+                        item.media_mode = mediaMode;
+                    }
+                    soal.push(item);
+                }
+            }
+
+            if (soal.length === 0) {
+                const paras = bodyText.split(/\n{2,}/).map(p => p.replace(/\n+/g, ' ').trim()).filter(Boolean);
+                (paras.length ? paras : [judul]).forEach(p => {
+                    soal.push({ nomor: soal.length + 1, tipe: 'esai', pertanyaan: p, gambar: null });
+                });
+            }
+
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            return {
+                app: 'EWB-Exam-With-Browser',
+                versi: '2.0',
+                dibuat_pada: now,
+                info_ujian: { judul, mapel, kelas: String(kelas), durasi: Number(durasi) },
+                soal
+            };
+        }
+
+        async function konversiPdfKeEwb() {
+            const fileInput = document.getElementById('conv-pdf-input');
+            const file = fileInput?.files?.[0];
+            if (!file) return setConvStatus('Pilih file PDF terlebih dahulu.', true);
+            if (!window.pdfjsLib) return setConvStatus('Library PDF.js gagal dimuat. Pastikan koneksi internet aktif.', true);
+
+            try {
+                setConvStatus('Membaca dan mengonversi PDF...');
+                const buf = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                let fullText = '';
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const tc = await page.getTextContent();
+                    fullText += tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n\n';
+                }
+                const paket = parseTeksPdfKePaket(fullText, file.name, {
+                    judul: document.getElementById('conv-judul')?.value?.trim(),
+                    mapel: document.getElementById('conv-mapel')?.value?.trim(),
+                    kelas: document.getElementById('conv-kelas')?.value,
+                    durasi: parseInt(document.getElementById('conv-durasi')?.value || '60', 10),
+                });
+                const encoded = encodeEwbObject(paket);
+                const outName = file.name.replace(/\.pdf$/i, '') + '.ewb';
+                downloadBlobFile(encoded, outName, 'application/octet-stream');
+                setConvStatus(`Berhasil! ${paket.soal.length} soal dikonversi ke ${outName}.`);
+            } catch (err) {
+                setConvStatus(err.message || 'Gagal mengonversi PDF ke .EWB.', true);
+            }
+        }
+
+        function renderPaketKePdf(paket, outName, sertakanKunci = true) {
+            if (!window.jspdf?.jsPDF) throw new Error('Library jsPDF gagal dimuat. Pastikan koneksi internet aktif.');
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const margin = 48;
+            const maxW = doc.internal.pageSize.getWidth() - margin * 2;
+            const pageH = doc.internal.pageSize.getHeight();
+            let y = margin;
+
+            const ensureSpace = (h = 20) => {
+                if (y + h > pageH - margin) {
+                    doc.addPage();
+                    y = margin;
+                }
+            };
+            const writeLines = (text, size = 10, bold = false, color = [31, 41, 55]) => {
+                doc.setFont('helvetica', bold ? 'bold' : 'normal');
+                doc.setFontSize(size);
+                doc.setTextColor(...color);
+                const lines = doc.splitTextToSize(String(text || ''), maxW);
+                for (const l of lines) {
+                    ensureSpace(size + 5);
+                    doc.text(l, margin, y);
+                    y += size + 4;
+                }
+            };
+
+            const info = paket.info_ujian || {};
+            writeLines(info.judul || 'Ujian Sekolah', 16, true, [17, 24, 39]);
+            y += 4;
+            writeLines(`Judul: ${info.judul || 'Ujian Sekolah'}`, 10);
+            writeLines(`Mapel: ${info.mapel || 'Umum'} | Kelas: ${info.kelas || '5'} | Durasi: ${info.durasi || 60} menit`, 10);
+            y += 6;
+            doc.setDrawColor(203, 213, 225);
+            doc.line(margin, y, margin + maxW, y);
+            y += 16;
+
+            const labelMap = { pg_tunggal: 'PG Tunggal', pg_kompleks: 'PG Kompleks', esai: 'Esai', praktik_media: 'Praktik Kamera/Mic' };
+            for (const s of paket.soal || []) {
+                const tipe = s.tipe || 'pg_tunggal';
+                writeLines(`${s.nomor || 1}. [${labelMap[tipe] || tipe}] ${s.pertanyaan || ''}`, 11, true, [17, 24, 39]);
+                if (s.gambar && /^data:image\/(png|jpeg|jpg);base64,/i.test(s.gambar)) {
+                    try {
+                        ensureSpace(130);
+                        const fmt = /png/i.test(s.gambar) ? 'PNG' : 'JPEG';
+                        doc.addImage(s.gambar, fmt, margin + 12, y, 180, 110);
+                        y += 120;
+                    } catch {}
+                }
+                if ((tipe === 'pg_tunggal' || tipe === 'pg_kompleks') && s.opsi) {
+                    for (const k of ['A', 'B', 'C', 'D']) {
+                        writeLines(`   ${k}. ${s.opsi[k] || ''}`, 10);
+                    }
+                    if (sertakanKunci) {
+                        const kText = tipe === 'pg_tunggal' ? (s.kunci || '') : ((s.kunci_ganda || []).join(', '));
+                        if (kText) writeLines(`   Kunci: ${kText}`, 9, false, [75, 85, 99]);
+                    }
+                } else if (tipe === 'esai') {
+                    writeLines('   [Ruang Jawaban Esai]', 9, false, [107, 114, 128]);
+                } else if (tipe === 'praktik_media') {
+                    writeLines(`   [Soal Praktik: ${s.media_mode || 'video_audio'}]`, 9, false, [107, 114, 128]);
+                }
+                y += 8;
+            }
+
+            doc.save(outName);
+        }
+
+        async function konversiEwbKePdf() {
+            const fileInput = document.getElementById('conv-ewb-input');
+            const file = fileInput?.files?.[0];
+            if (!file) return setConvStatus('Pilih file .ewb terlebih dahulu.', true);
+            try {
+                const raw = await file.text();
+                const paket = decodeEwbString(raw);
+                const sertakanKunci = !!document.getElementById('conv-sertakan-kunci')?.checked;
+                const outName = file.name.replace(/\.(ewb|txt)$/i, '') + '.pdf';
+                renderPaketKePdf(paket, outName, sertakanKunci);
+                setConvStatus(`Berhasil! File ${outName} (${paket.soal.length} soal) siap diunduh.`);
+            } catch (err) {
+                setConvStatus(err.message || 'Gagal mengonversi .EWB ke PDF.', true);
+            }
+        }
+
+        async function unduhPaketSebagaiPdf(url, judul) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Gagal mengunduh paket .ewb dari server.');
+                const raw = await res.text();
+                const paket = decodeEwbString(raw);
+                const safeName = (judul || 'ujian').toLowerCase().replace(/[^a-z0-9_-]+/g, '_') + '.pdf';
+                renderPaketKePdf(paket, safeName, true);
+            } catch (err) {
+                alert(err.message || 'Gagal mengekspor ke PDF.');
+            }
+        }
+    </script>
 </body>
 </html>
