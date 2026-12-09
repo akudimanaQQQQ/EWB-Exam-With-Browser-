@@ -1,14 +1,31 @@
 # EWB (Exam With Browser) — Aplikasi Ujian Sekolah Dasar (Kelas 3–6)
 
-Aplikasi ujian berbasis browser (CBT) yang ringan, aman (anti-XSS & anti-SQL Injection), serta dirancang khusus untuk Sekolah Dasar (SD) kelas 3–6. Mendukung soal Pilihan Ganda (1 jawaban atau >1 jawaban), Esai, serta Praktik Kamera & Mikrofon langsung dari browser.
+Aplikasi ujian berbasis browser (CBT) yang ringan, aman (anti-XSS & anti-SQL Injection), serta dirancang khusus untuk Sekolah Dasar (SD) kelas 3–6. Mendukung soal Pilihan Ganda (1 jawaban atau >1 jawaban), Esai, Praktik Kamera & Mikrofon langsung dari browser, serta **Konverter PDF ↔ `.EWB`** terintegrasi.
+
+---
+
+## Fitur Utama
+
+1. **Ujian Browser Aman & Terjadwal**
+   - Mode layar penuh terkunci (auto-submit otomatis jika pelanggaran keluar layar/pindah tab melebihi 3 kali).
+   - Jadwal jam custom (sesi ujian dan jam istirahat/pulang) serta PIN Pengawas.
+   - Mendukung soal **PG Tunggal**, **PG Kompleks (>1 jawaban)**, **Esai**, dan **Praktik Kamera/Mikrofon**.
+2. **Konverter PDF ↔ `.EWB` Terintegrasi (Tab `PDF ↔ EWB`)**
+   - **PDF → `.EWB`**: Mengekstrak teks PDF langsung di browser menggunakan `PDF.js`, memetakan metadata (`Judul`, `Mapel`, `Kelas`, `Durasi`) dan soal bernomor (opsi `A–D` & `Kunci`), lalu mengemasnya ke format `.ewb` (`EWB_SD_2026_SECURE`).
+   - **`.EWB` → PDF**: Mendekode file `.ewb` menjadi dokumen PDF siap cetak menggunakan `jsPDF` (termasuk opsi, kunci jawaban opsional, dan gambar soal).
+   - Tersedia juga tombol **Unduh PDF** langsung pada daftar paket ujian tersimpan di tab **Guru / Admin**.
+3. **Tema Otomatis Mengikuti Perangkat**
+   - Tampilan antarmuka dan tombol otomatis menyesuaikan tema terang (*light*) atau gelap (*dark*) perangkat pengguna melalui `prefers-color-scheme`.
+4. **Tombol Github Source**
+   - Tersedia tombol berlogo GitHub dengan teks **Source** di bagian footer yang mengarah langsung ke repositori [`akudimanaQQQQ/EWB-Exam-With-Browser-`](https://github.com/akudimanaQQQQ/EWB-Exam-With-Browser-).
+
+---
 
 ## 1. Struktur File Proyek
 
-Pastikan semua file tersusun langsung di folder root proyek (tanpa folder `guru/` atau `siswa/`):
-
-```
+```text
 ewb-sekolah/
-├── index.php          # Seluruh fitur Beranda, Siswa, Guru, Pengawas, Admin & Jadwal
+├── index.php          # Beranda, Siswa, Konverter PDF ↔ EWB, Guru, Pengawas, Admin & Jadwal
 ├── config/
 │   └── db.php         # Koneksi PDO database & helper keamanan (anti-XSS & CSRF)
 ├── database.sql       # Skema tabel & akun Admin bawaan
@@ -16,97 +33,65 @@ ewb-sekolah/
 │   ├── ewb/           # Penyimpanan otomatis file paket soal (.ewb) di disk server
 │   └── media/         # Penyimpanan otomatis rekaman video/audio praktik siswa (.webm)
 └── README.md          # Panduan instalasi & penggunaan
-
 ```
+
+---
 
 ## 2. Persyaratan Server
 
-* **PHP 8.0+** (disarankan XAMPP, Laragon, atau web hosting PHP)
+- **PHP 8.0+** (disarankan XAMPP, Laragon, atau web hosting PHP)
+- Ekstensi PHP aktif: `pdo_mysql`, `fileinfo`, `json`
+- **MySQL 5.7+ / MariaDB 10.4+**
+- **HTTPS / `localhost`** (wajib agar fitur Kamera & Mikrofon browser dapat berjalan)
 
-* Ekstensi PHP aktif: `pdo_mysql`, `fileinfo`, `json`
-
-* **MySQL 5.7+ / MariaDB 10.4+**
-
-* **HTTPS / `localhost`** (wajib agar fitur Kamera & Mikrofon browser dapat berjalan)
+---
 
 ## 3. Cara Pemasangan (Instalasi)
 
 ### Langkah 1 — Salin File ke Server
-
 1. Letakkan seluruh isi proyek ke folder web server Anda:
-
-   * **XAMPP:** `C:\xampp\htdocs\ewb\`
-
-   * **Laragon:** `C:\laragon\www\ewb\`
-
-   * **Linux / Hosting:** `/var/www/html/ewb/`
-
+   - **XAMPP:** `C:\xampp\htdocs\ewb\`
+   - **Laragon:** `C:\laragon\www\ewb\`
+   - **Linux / Hosting:** `/var/www/html/ewb/`
 2. Pastikan folder `storage/ewb/` dan `storage/media/` memiliki izin tulis (*writable*). Di Linux/macOS jalankan:
-
-   ```
+   ```bash
    chmod -R 755 storage/
-   
    ```
 
 ### Langkah 2 — Impor Database (`database.sql`)
-
 1. Buka **phpMyAdmin** (atau terminal MySQL/MariaDB).
-
-2. Buat database baru bernama `ewb_sekolah` (atau langsung impor file `database.sql` yang sudah menyertakan perintah `CREATE DATABASE`).
-
+2. Buat database baru bernama `ewb_sekolah` (atau langsung impor `database.sql` yang sudah menyertakan `CREATE DATABASE`).
 3. Impor file **`database.sql`** ke dalam database tersebut.
 
 ### Langkah 3 — Atur Koneksi Database (`config/db.php`)
-
-Buka file `config/db.php` dan sesuaikan dengan kredensial database server Anda:
-
-```
+Sesuaikan kredensial database pada `config/db.php`:
+```php
 $DB_HOST = getenv('EWB_DB_HOST') ?: '127.0.0.1';
 $DB_NAME = getenv('EWB_DB_NAME') ?: 'ewb_sekolah';
 $DB_USER = getenv('EWB_DB_USER') ?: 'root';
 $DB_PASS = getenv('EWB_DB_PASS') ?: '';
-
 ```
 
-*(Jika memakai XAMPP/Laragon standar, username default adalah `root` dengan password kosong `''`.)*
-
 ### Langkah 4 — Jalankan Aplikasi & Login Pertama
-
-1. Buka browser dan akses:
-
-   ```
+1. Akses di browser:
+   ```text
    http://localhost/ewb/index.php
-   
    ```
+2. Masuk ke tab **Guru / Admin** menggunakan akun **Admin** bawaan:
+   - **Username:** `admin`
+   - **Password:** `password`
+   - **PIN Pengawas Default:** `1234`
+3. Segera buat akun **Guru** dan **Pengawas** melalui tab **Kelola Akun**.
 
-2. Masuk ke tab **Guru / Admin** menggunakan akun **Admin** bawaan dari `database.sql`:
-
-   * **Username:** `admin`
-
-   * **Password:** `password` *(atau sesuai password yang Anda atur di `database.sql`)*
-
-   * **PIN Pengawas Default:** `1234`
-
-3. **Segera buat akun Guru dan Pengawas** melalui tab **Kelola Akun**, dan ganti/tambahkan akun Admin baru bila diperlukan.
+---
 
 ## 4. Alur Penggunaan Singkat
 
-1. **Admin / Guru — Atur Jam & Buat Soal:**
-
-   * Buka tab **Jam Custom** untuk mengatur sesi jam ujian dan jam istirahat/pulang (tanpa mata pelajaran).
-
-   * Buka tab **Buat Soal (.EWB)** untuk membuat ujian (pilih Kelas 3–6, Mata Pelajaran, Jam Ujian, Durasi, dan tipe soal), lalu klik **Simpan ke Disk Server & SQL**. Anda juga bisa mengedit, mengunduh, mengimpor file `.ewb`, atau menghapus paket ujian yang salah.
-
+1. **Admin / Guru — Buat Soal & Konversi PDF ↔ `.EWB`:**
+   - Gunakan tab **PDF ↔ EWB** untuk mengonversi file soal PDF menjadi `.ewb` atau mengekspor file `.ewb` menjadi PDF.
+   - Buka tab **Guru / Admin** untuk membuat paket soal, mengedit, mengimpor `.ewb`, mengunduh `.EWB` atau **PDF**, serta mengatur **Jam Custom**.
 2. **Siswa — Mengerjakan Ujian:**
-
-   * Buka tab **Siswa**, isi **Nama Lengkap**, pilih **Kelas (3–6 SD)**, dan isi **No. Absen**.
-
-   * Pilih ujian yang sesuai kelas (setiap siswa hanya dapat mengerjakan **1 kali** per paket ujian), baca layar persiapan mental & doa, lalu klik **Mulai Ujian Sekarang (Layar Penuh)**.
-
-   * Untuk soal praktik, siswa dapat merekam kamera & mikrofon langsung dari browser (**Mulai Rekam dari Web**).
-
-   * Ujian terkunci dalam mode layar penuh: jika siswa keluar layar penuh atau pindah tab lebih dari **3 kali**, jawaban otomatis terkirim. Untuk keluar saat jam istirahat atau pulang, pengawas cukup memasukkan **PIN Pengawas**.
-
+   - Buka tab **Siswa**, isi **Nama Lengkap**, pilih **Kelas (3–6 SD)**, dan isi **No. Absen**.
+   - Klik **Mulai Ujian Sekarang (Layar Penuh)**. Keluar layar penuh atau pindah tab lebih dari **3 kali** akan mengirim jawaban otomatis.
 3. **Guru / Pengawas — Koreksi & Pantau:**
-
-   * Buka tab **Hasil Siswa** untuk melihat nilai otomatis, jumlah pelanggaran keluar layar, memutar rekaman kamera/mikrofon siswa, menetapkan nilai akhir esai/praktik, atau menekan **Hapus / Izinkan Ulang** jika ada siswa yang perlu mengulang karena kendala teknis.
+   - Buka tab **Hasil Siswa** untuk melihat nilai otomatis, jumlah pelanggaran, memutar rekaman praktik, dan menetapkan nilai akhir.
